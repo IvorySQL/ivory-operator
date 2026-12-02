@@ -3,8 +3,8 @@ kind: IvoryCluster
 metadata:
   name: keycloakdb
 spec:
-  image: docker.io/ivorysql/ivorysql:ubi9-5.6-5.6-1
-  postgresVersion: 15
+  image: docker.io/ivorysql/ivorysql:ubi9-6.0-6.0-1
+  postgresVersion: 19
   instances:
     - replicas: 2
       dataVolumeClaimSpec:
@@ -25,7 +25,7 @@ spec:
                   ivory-operator.ivorysql.org/instance-set: "00"
   backups:
     pgbackrest:
-      image: docker.io/ivorysql/pgbackrest:ubi9-2.58.0-5.6-1
+      image: docker.io/ivorysql/pgbackrest:ubi9-2.60.1-6.0-1
       repos:
       - name: repo1
         volume:
