@@ -3,8 +3,8 @@ kind: IvoryCluster
 metadata:
   name: hippo-multi-repo
 spec:
-  image: docker.io/ivorysql/ivorysql:ubi9-5.6-5.6-1
-  postgresVersion: 15
+  image: docker.io/ivorysql/ivorysql:ubi9-6.0-6.0-1
+  postgresVersion: 19
   instances:
     - dataVolumeClaimSpec:
         accessModes:
@@ -14,7 +14,7 @@ spec:
             storage: 1Gi
   backups:
     pgbackrest:
-      image: docker.io/ivorysql/pgbackrest:ubi9-2.58.0-5.6-1
+      image: docker.io/ivorysql/pgbackrest:ubi9-2.60.1-6.0-1
       configuration:
       - secret:
           name: ivyo-multi-repo-creds

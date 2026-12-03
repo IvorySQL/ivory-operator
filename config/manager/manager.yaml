@@ -18,20 +18,20 @@ spec:
               fieldPath: metadata.namespace
         - name: IVORY_DEBUG
           value: "true"
-        - name: RELATED_IMAGE_IVORY_18
-          value: "docker.io/ivorysql/ivorysql:ubi9-5.6-5.6-1"
+        - name: RELATED_IMAGE_IVORY_19
+          value: "docker.io/ivorysql/ivorysql:ubi9-6.0-6.0-1"
         - name: RELATED_IMAGE_PGADMIN
-          value: "docker.io/ivorysql/pgadmin:ubi9-9.11-5.6-1"
+          value: "docker.io/ivorysql/pgadmin:ubi9-9.19-6.0-1"
         - name: RELATED_IMAGE_PGBACKREST
-          value: "docker.io/ivorysql/pgbackrest:ubi9-2.58.0-5.6-1"
+          value: "docker.io/ivorysql/pgbackrest:ubi9-2.60.1-6.0-1"
         - name: RELATED_IMAGE_PGBOUNCER
-          value: "docker.io/ivorysql/pgbouncer:ubi9-1.25.2-5.6-1"
+          value: "docker.io/ivorysql/pgbouncer:ubi9-1.26.1-6.0-1"
         - name: RELATED_IMAGE_PGEXPORTER
-          value: "docker.io/ivorysql/postgres-exporter:ubi9-0.17.0-5.6-1"
+          value: "docker.io/ivorysql/postgres-exporter:ubi9-0.21.1-6.0-1"
         - name: RELATED_IMAGE_PGUPGRADE
-          value: "registry.developers.crunchydata.com/crunchydata/crunchy-upgrade:ubi9-5.6.1-0"  
-        - name: RELATED_IMAGE_POSTGRES_18_GIS_3.5
-          value: "docker.io/ivorysql/ivorysql-postgis:ubi9-3.5-5.6-1"
+          value: "registry.developers.crunchydata.com/crunchydata/crunchy-upgrade:ubi9-6.0.1-0"
+        - name: RELATED_IMAGE_IVORY_19_GIS_3.7
+          value: "docker.io/ivorysql/postgis:ubi9-3.7-6.0-1"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities: { drop: [ALL] }
