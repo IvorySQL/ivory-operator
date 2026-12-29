@@ -140,8 +140,8 @@ func startupCommand() []string {
 	//     '/pg13'
 	//
 	// Set all remaining variables from the JSON in settingsAbsolutePath. All
-	// pgAdmin settings are uppercase with underscores, so ignore any keys/names
-	// that are not.
+	// pgAdmin settings use uppercase identifiers, including names with digits
+	// such as OAUTH2_CONFIG.
 	//
 	// Lastly, set pgAdmin's LDAP_BIND_PASSWORD setting, if the value was provided
 	// via Secret. As this assignment happens after any values provided via the
@@ -151,7 +151,7 @@ func startupCommand() []string {
 import glob, json, re, os
 DEFAULT_BINARY_PATHS = {'pg': sorted([''] + glob.glob('/usr/pgsql-*/bin')).pop()}
 with open('` + settingsAbsolutePath + `') as _f:
-    _conf, _data = re.compile(r'[A-Z_]+'), json.load(_f)
+    _conf, _data = re.compile(r'[A-Z_][A-Z0-9_]*'), json.load(_f)
     if type(_data) is dict:
         globals().update({k: v for k, v in _data.items() if _conf.fullmatch(k)})
 if os.path.isfile('` + ldapPasswordAbsolutePath + `'):

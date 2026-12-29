@@ -4,6 +4,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
 	"gotest.tools/v3/assert"
@@ -55,7 +57,7 @@ func TestStartupCommand(t *testing.T) {
   import glob, json, re, os
   DEFAULT_BINARY_PATHS = {'pg': sorted([''] + glob.glob('/usr/pgsql-*/bin')).pop()}
   with open('/etc/pgadmin/conf.d/~ivory-operator/pgadmin.json') as _f:
-      _conf, _data = re.compile(r'[A-Z_]+'), json.load(_f)
+      _conf, _data = re.compile(r'[A-Z_][A-Z0-9_]*'), json.load(_f)
       if type(_data) is dict:
           globals().update({k: v for k, v in _data.items() if _conf.fullmatch(k)})
   if os.path.isfile('/etc/pgadmin/conf.d/~ivory-operator/ldap-bind-password'):
@@ -94,6 +96,35 @@ func TestStartupCommand(t *testing.T) {
 		output, err := cmd.CombinedOutput()
 		assert.NilError(t, err, "%q\n%s", cmd.Args, output)
 	})
+}
+
+func TestStartupSettingsNames(t *testing.T) {
+	name := "python3"
+	if runtime.GOOS == "windows" {
+		name = "python"
+	}
+	python, err := exec.LookPath(name)
+	if err != nil {
+		t.Skip("Python 3 is required to run the generated pgAdmin configuration")
+	}
+
+	dir := t.TempDir()
+	settings := `{"OAUTH2_CONFIG":[],"SHOW_GRAVATAR_IMAGE":false,"1BAD":1,"mixedCase":1,"BAD-NAME":1}`
+	assert.NilError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte(settings), 0o600))
+
+	// Run the generated configuration against a private settings file.
+	script := strings.NewReplacer(
+		settingsAbsolutePath, "settings.json",
+		ldapPasswordAbsolutePath, "ldap-password",
+	).Replace(startupCommand()[5])
+	cmd := exec.Command(python, "-I", "-c", script+`
+assert SHOW_GRAVATAR_IMAGE is False
+assert "1BAD" not in globals() and "mixedCase" not in globals() and "BAD-NAME" not in globals()
+assert OAUTH2_CONFIG == []
+`)
+	cmd.Dir = dir
+	output, err := cmd.CombinedOutput()
+	assert.NilError(t, err, "%s", output)
 }
 
 func TestSystemSettings(t *testing.T) {
