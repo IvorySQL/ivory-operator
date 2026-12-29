@@ -186,19 +186,17 @@ func (s *instanceSorter) Swap(i, j int) {
 func byPriority(instances []*Instance) sort.Interface {
 	return &instanceSorter{instances: instances, less: func(a, b *Instance) bool {
 		// The primary instance is the highest priority.
-		if primary, known := a.IsPrimary(); known && primary {
-			return false
-		}
-		if primary, known := b.IsPrimary(); known && primary {
-			return true
+		aPrimary, aKnown := a.IsPrimary()
+		bPrimary, bKnown := b.IsPrimary()
+		if (aKnown && aPrimary) != (bKnown && bPrimary) {
+			return bKnown && bPrimary
 		}
 
 		// An available instance is a higher priority than not.
-		if available, known := a.IsAvailable(); known && available {
-			return false
-		}
-		if available, known := b.IsAvailable(); known && available {
-			return true
+		aAvailable, aKnown := a.IsAvailable()
+		bAvailable, bKnown := b.IsAvailable()
+		if (aKnown && aAvailable) != (bKnown && bAvailable) {
+			return bKnown && bAvailable
 		}
 
 		return a.Name < b.Name
