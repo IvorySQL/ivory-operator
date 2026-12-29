@@ -369,6 +369,13 @@ func TestReconcilerRolloutInstances(t *testing.T) {
 		assert.NilError(t, reconciler.rolloutInstances(ctx, cluster, observed, accumulate(&redeploys)))
 		assert.Equal(t, len(redeploys), 1)
 		assert.Equal(t, redeploys[0].Name, "one", `expected the "lowest" name`)
+
+		// Observing the same ready instances in reverse must not change the rollout.
+		instances[0], instances[1] = instances[1], instances[0]
+		redeploys = nil
+		assert.NilError(t, reconciler.rolloutInstances(ctx, cluster, observed, accumulate(&redeploys)))
+		assert.Equal(t, len(redeploys), 1)
+		assert.Equal(t, redeploys[0].Name, "one")
 	})
 
 	// Two ready instances do not match PodTemplate, with primary. The replica is redeployed.
