@@ -267,17 +267,25 @@ func (r *Reconciler) configureExistingPGWALVolume(
 	if volName := cluster.Spec.DataSource.Volumes.PGWALVolume.
 		PVCName; volName != "" {
 
+		// Match the WAL claim used during instance reconciliation when
+		// configured, otherwise retain the data claim fallback.
+		set := &cluster.Spec.InstanceSets[0]
+		spec := set.WALVolumeClaimSpec
+		if spec == nil {
+			spec = &set.DataVolumeClaimSpec
+		}
+
 		volume := &corev1.PersistentVolumeClaim{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      volName,
 				Namespace: cluster.Namespace,
 			},
-			Spec: cluster.Spec.InstanceSets[0].DataVolumeClaimSpec,
+			Spec: *spec,
 		}
 
 		volume.ObjectMeta.Labels = map[string]string{ // nolint:staticcheck
 			naming.LabelCluster:     cluster.Name,
-			naming.LabelInstanceSet: cluster.Spec.InstanceSets[0].Name,
+			naming.LabelInstanceSet: set.Name,
 			naming.LabelInstance:    instanceName,
 			naming.LabelRole:        naming.RoleIvoryWAL,
 			naming.LabelData:        naming.DataIvory,
