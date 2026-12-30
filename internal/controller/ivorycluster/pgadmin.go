@@ -378,9 +378,11 @@ func (r *Reconciler) reconcilePGAdminDataVolume(
 
 	pvc.Annotations = naming.Merge(
 		cluster.Spec.Metadata.GetAnnotationsOrNil(),
+		cluster.Spec.UserInterface.PGAdmin.Metadata.GetAnnotationsOrNil(),
 	)
 	pvc.Labels = naming.Merge(
 		cluster.Spec.Metadata.GetLabelsOrNil(),
+		cluster.Spec.UserInterface.PGAdmin.Metadata.GetLabelsOrNil(),
 		labelMap,
 	)
 	pvc.Spec = cluster.Spec.UserInterface.PGAdmin.DataVolumeClaimSpec
