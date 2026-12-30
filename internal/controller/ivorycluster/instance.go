@@ -319,6 +319,12 @@ func (r *Reconciler) observeInstances(
 			))
 	}
 
+	// Replica counts depend on both lists. Keep the previous observation
+	// when either list failed instead of publishing partial counts.
+	if err != nil {
+		return nil, err
+	}
+
 	observed := newObservedInstances(cluster, runners.Items, pods.Items)
 
 	// Fill out status sorted by set name.
@@ -340,7 +346,7 @@ func (r *Reconciler) observeInstances(
 		cluster.Status.InstanceSets = append(cluster.Status.InstanceSets, status)
 	}
 
-	return observed, err
+	return observed, nil
 }
 
 // +kubebuilder:rbac:groups="",resources="pods",verbs={list}
