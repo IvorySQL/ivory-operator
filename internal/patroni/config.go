@@ -234,7 +234,7 @@ func DynamicConfiguration(
 			// any values provided in the CRD are appended after the mandatory
 			// values.
 			s, ok := parameters[k].(string)
-			if k == "shared_preload_libraries" && ok {
+			if k == "shared_preload_libraries" && ok && strings.TrimSpace(s) != "" {
 				parameters[k] = v + "," + s
 			} else {
 				parameters[k] = v
