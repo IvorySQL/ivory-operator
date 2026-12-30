@@ -107,7 +107,7 @@ COMMIT;`))
 			assert.NilError(t, err)
 			assert.Assert(t, cmp.Contains(string(b), `
 \copy input (data) from stdin with (format text)
-{"databases":["db1"],"options":"","username":"user-no-options","verifier":""}
+{"databases":["db1","a\\"b\\\\c"],"options":"","username":"user-no-options","verifier":""}
 {"databases":null,"options":"some options here","username":"user-no-databases","verifier":""}
 {"databases":null,"options":"","username":"user-with-verifier","verifier":"some$verifier"}
 \.
@@ -119,7 +119,7 @@ COMMIT;`))
 			[]v1beta1.IvoryUserSpec{
 				{
 					Name:      "user-no-options",
-					Databases: []v1beta1.IvoryIdentifier{"db1"},
+					Databases: []v1beta1.IvoryIdentifier{"db1", `a"b\c`},
 				},
 				{
 					Name:    "user-no-databases",
