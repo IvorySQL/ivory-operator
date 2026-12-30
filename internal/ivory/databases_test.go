@@ -90,13 +90,14 @@ SELECT pg_catalog.format('CREATE DATABASE %I',
 \copy input (data) from stdin with (format text)
 {"database":"white space"}
 {"database":"eXaCtLy"}
+{"database":"a\\"b\\\\c"}
 \.
 `))
 			return nil
 		}
 
 		assert.NilError(t, CreateDatabasesInIvorySQL(ctx, exec,
-			[]string{"white space", "eXaCtLy"},
+			[]string{"white space", "eXaCtLy", `a"b\c`},
 		))
 		assert.Equal(t, calls, 1)
 	})

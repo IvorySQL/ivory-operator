@@ -23,6 +23,15 @@ import (
 	"strings"
 )
 
+// COPY text consumes backslashes before the JSON parser sees them.
+// Double JSON escapes while leaving the encoder's row terminator intact.
+type copyJSONWriter struct{ dst *bytes.Buffer }
+
+func (w copyJSONWriter) Write(p []byte) (int, error) {
+	_, _ = w.dst.Write(bytes.ReplaceAll(p, []byte(`\`), []byte(`\\`)))
+	return len(p), nil
+}
+
 // Executor provides methods for calling "psql".
 type Executor func(
 	ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, command ...string,

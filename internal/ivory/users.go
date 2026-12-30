@@ -49,7 +49,7 @@ func WriteUsersInIvorySQL(
 CREATE TEMPORARY TABLE input (id serial, data json);
 \copy input (data) from stdin with (format text)
 `)
-	encoder := json.NewEncoder(&sql)
+	encoder := json.NewEncoder(copyJSONWriter{&sql})
 	encoder.SetEscapeHTML(false)
 
 	for i := range users {
