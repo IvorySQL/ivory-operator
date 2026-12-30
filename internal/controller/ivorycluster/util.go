@@ -186,6 +186,16 @@ func addTMPEmptyDir(template *corev1.PodTemplateSpec) {
 // compatibility with OpenShift: https://access.redhat.com/articles/4859371.
 func addNSSWrapper(image string, imagePullPolicy corev1.PullPolicy, template *corev1.PodTemplateSpec) {
 
+	// An instance can have a custom sidecar named pgadmin. It must not
+	// change the NSS files or resources selected for the database.
+	containsDatabase := false
+	for i := range template.Spec.Containers {
+		if template.Spec.Containers[i].Name == naming.ContainerDatabase {
+			containsDatabase = true
+			break
+		}
+	}
+
 	nssWrapperCmd := ivoryNSSWrapperPrefix + nssWrapperScript
 	for i, c := range template.Spec.Containers {
 		switch c.Name {
@@ -199,6 +209,9 @@ func addNSSWrapper(image string, imagePullPolicy corev1.PullPolicy, template *co
 				{Name: "NSS_WRAPPER_GROUP", Value: group},
 			}...)
 		case naming.ContainerPGAdmin:
+			if containsDatabase {
+				continue
+			}
 			nssWrapperCmd = pgAdminNSSWrapperPrefix + nssWrapperScript
 			passwd := fmt.Sprintf(nssWrapperDir, "pgadmin", "passwd")
 			group := fmt.Sprintf(nssWrapperDir, "pgadmin", "group")
@@ -225,7 +238,7 @@ func addNSSWrapper(image string, imagePullPolicy corev1.PullPolicy, template *co
 	// containers because pgAdmin Pods won't contain any other containers
 	containsPGAdmin := false
 	for i, c := range template.Spec.Containers {
-		if c.Name == naming.ContainerPGAdmin {
+		if !containsDatabase && c.Name == naming.ContainerPGAdmin {
 			containsPGAdmin = true
 			container.Resources = template.Spec.Containers[i].Resources
 			break
@@ -237,10 +250,8 @@ func addNSSWrapper(image string, imagePullPolicy corev1.PullPolicy, template *co
 		// Because the instance Pod has both a 'database' and 'pgbackrest' container,
 		// we'll first check for the 'database' container and use those resource
 		// settings for any instance pods.
-		containsDatabase := false
 		for i, c := range template.Spec.Containers {
 			if c.Name == naming.ContainerDatabase {
-				containsDatabase = true
 				container.Resources = template.Spec.Containers[i].Resources
 				break
 			}
