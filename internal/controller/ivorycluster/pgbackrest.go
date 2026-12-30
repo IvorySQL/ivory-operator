@@ -1023,7 +1023,7 @@ func (r *Reconciler) reconcileRestoreJob(ctx context.Context,
 		switch {
 		// Since '--repo' can be set with or without an equals ('=') sign, we check for both
 		// usage patterns.
-		case strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo "):
+		case strings.TrimSpace(opt) == "--repo" || strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo "):
 			msg = "Option '--repo' is not allowed: please use the 'repoName' field instead."
 		case strings.Contains(opt, "--stanza"):
 			msg = "Option '--stanza' is not allowed: the operator will automatically set this " +
@@ -1039,7 +1039,7 @@ func (r *Reconciler) reconcileRestoreJob(ctx context.Context,
 				"option "
 		}
 		if msg != "" {
-			r.Recorder.Eventf(cluster, corev1.EventTypeWarning, "InvalidDataSource", msg, repoName)
+			r.Recorder.Event(cluster, corev1.EventTypeWarning, "InvalidDataSource", msg)
 			return nil
 		}
 	}
@@ -2240,10 +2240,9 @@ func (r *Reconciler) reconcileManualBackup(ctx context.Context,
 	// usage patterns.
 	backupOpts := ivoryCluster.Spec.Backups.PGBackRest.Manual.Options
 	for _, opt := range backupOpts {
-		if strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo ") {
-			r.Recorder.Eventf(ivoryCluster, corev1.EventTypeWarning, "InvalidManualBackup",
-				"Option '--repo' is not allowed: please use the 'repoName' field instead.",
-				repoName)
+		if strings.TrimSpace(opt) == "--repo" || strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo ") {
+			r.Recorder.Event(ivoryCluster, corev1.EventTypeWarning, "InvalidManualBackup",
+				"Option '--repo' is not allowed: please use the 'repoName' field instead.")
 			return nil
 		}
 	}
