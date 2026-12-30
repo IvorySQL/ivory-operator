@@ -257,6 +257,28 @@ func TestAddDevSHM(t *testing.T) {
 	}
 }
 
+func TestAddTMPEmptyDirPreservesSidecarMount(t *testing.T) {
+	custom := corev1.VolumeMount{Name: "tmp", MountPath: "/tmp", ReadOnly: true}
+	nested := corev1.VolumeMount{Name: "tmp", MountPath: "/tmp/cache"}
+	template := &corev1.PodTemplateSpec{}
+	template.Spec.Containers = []corev1.Container{
+		{Name: naming.ContainerDatabase},
+		{Name: "sidecar", VolumeMounts: []corev1.VolumeMount{custom}},
+		{Name: "cache", VolumeMounts: []corev1.VolumeMount{nested}},
+	}
+	template.Spec.InitContainers = []corev1.Container{{Name: "setup"}}
+
+	addTMPEmptyDir(template)
+
+	mount := corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"}
+	assert.DeepEqual(t, template.Spec.Containers[0].VolumeMounts, []corev1.VolumeMount{mount})
+	assert.DeepEqual(t, template.Spec.Containers[1].VolumeMounts, []corev1.VolumeMount{custom})
+	assert.DeepEqual(t, template.Spec.Containers[2].VolumeMounts, []corev1.VolumeMount{nested, mount})
+	assert.DeepEqual(t, template.Spec.InitContainers[0].VolumeMounts, []corev1.VolumeMount{mount})
+	assert.Equal(t, len(template.Spec.Volumes), 1)
+	assert.Equal(t, template.Spec.Volumes[0].Name, mount.Name)
+}
+
 func TestAddNSSWrapper(t *testing.T) {
 
 	image := "test-image"

@@ -163,20 +163,24 @@ func addTMPEmptyDir(template *corev1.PodTemplateSpec) {
 		},
 	})
 
-	for i := range template.Spec.Containers {
-		template.Spec.Containers[i].VolumeMounts = append(template.Spec.Containers[i].VolumeMounts,
-			corev1.VolumeMount{
-				Name:      "tmp",
-				MountPath: "/tmp",
-			})
+	// Kubernetes requires unique mount paths within each container. A custom
+	// sidecar may already specify how to mount /tmp.
+	addMount := func(container *corev1.Container) {
+		for _, mount := range container.VolumeMounts {
+			if mount.MountPath == "/tmp" {
+				return
+			}
+		}
+		container.VolumeMounts = append(container.VolumeMounts, corev1.VolumeMount{
+			Name:      "tmp",
+			MountPath: "/tmp",
+		})
 	}
-
+	for i := range template.Spec.Containers {
+		addMount(&template.Spec.Containers[i])
+	}
 	for i := range template.Spec.InitContainers {
-		template.Spec.InitContainers[i].VolumeMounts = append(template.Spec.InitContainers[i].VolumeMounts,
-			corev1.VolumeMount{
-				Name:      "tmp",
-				MountPath: "/tmp",
-			})
+		addMount(&template.Spec.InitContainers[i])
 	}
 }
 
