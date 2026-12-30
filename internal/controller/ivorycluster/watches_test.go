@@ -25,6 +25,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllertest"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+
+	"github.com/ivorysql/ivory-operator/internal/naming"
 )
 
 func TestWatchPodsUpdate(t *testing.T) {
@@ -140,4 +142,48 @@ func TestWatchPodsUpdate(t *testing.T) {
 		assert.Equal(t, item, expected)
 		queue.Done(item)
 	})
+}
+
+func TestWatchPodsWritableTransition(t *testing.T) {
+	update := new(Reconciler).watchPods().UpdateFunc
+	const (
+		replica = `{"role":"replica"}`
+		primary = `{"role":"primary"}`
+		master  = `{"role":"master"}`
+	)
+	for _, tc := range []struct {
+		name, old, current, omit string
+		want                     int
+	}{
+		{"promotion", replica, primary, "", 1},
+		{"legacy promotion", replica, master, "", 1},
+		{"first role", "", primary, "", 1},
+		{"heartbeat", primary, `{"role":"primary","timeline":2}`, "", 0},
+		{"role alias", master, primary, "", 0},
+		{"demotion", primary, replica, "", 0},
+		{"still replica", replica, replica, "", 0},
+		{"not an instance", replica, primary, naming.LabelInstance, 0},
+		{"no cluster", replica, primary, naming.LabelCluster, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			queue := controllertest.Queue{Interface: workqueue.New()}
+			defer queue.ShutDown()
+			old := &corev1.Pod{}
+			old.Namespace = "ns"
+			old.Labels = map[string]string{naming.LabelCluster: "hippo", naming.LabelInstance: "hippo-1"}
+			delete(old.Labels, tc.omit)
+			old.Annotations = map[string]string{"status": tc.old}
+			current := old.DeepCopy()
+			current.Annotations["status"] = tc.current
+			update(event.UpdateEvent{ObjectOld: old, ObjectNew: current}, queue)
+			assert.Equal(t, queue.Len(), tc.want)
+			if tc.want > 0 {
+				item, _ := queue.Get()
+				defer queue.Done(item)
+				expected := reconcile.Request{}
+				expected.Namespace, expected.Name = "ns", "hippo"
+				assert.Equal(t, item, expected)
+			}
+		})
+	}
 }

@@ -16,6 +16,7 @@
 package ivorycluster
 
 import (
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/util/workqueue"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
@@ -32,6 +33,28 @@ func (*Reconciler) watchPods() handler.Funcs {
 		UpdateFunc: func(e event.UpdateEvent, q workqueue.RateLimitingInterface) {
 			labels := e.ObjectNew.GetLabels()
 			cluster := labels[naming.LabelCluster]
+
+			// Backup and stanza creation wait for a writable instance. Use
+			// the same check here without requeuing every Patroni heartbeat.
+			writable := func(obj client.Object) bool {
+				pod, ok := obj.(*corev1.Pod)
+				if !ok || pod == nil || pod.Labels[naming.LabelCluster] != cluster {
+					return false
+				}
+				if _, ok := pod.Labels[naming.LabelInstance]; !ok {
+					return false
+				}
+				instance := Instance{Pods: []*corev1.Pod{pod}}
+				isWritable, known := instance.IsWritable()
+				return known && isWritable
+			}
+			if cluster != "" && writable(e.ObjectNew) && !writable(e.ObjectOld) {
+				q.Add(reconcile.Request{NamespacedName: client.ObjectKey{
+					Namespace: e.ObjectNew.GetNamespace(),
+					Name:      cluster,
+				}})
+				return
+			}
 
 			// When a Patroni pod stops being standby leader, the entire cluster
 			// may have come out of standby. Queue an event to start applying
