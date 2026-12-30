@@ -251,6 +251,13 @@ func TestPodIsStandbyLeader(t *testing.T) {
 	pod.Annotations["status"] = `{"role":"replica"}`
 	assert.Assert(t, !PodIsStandbyLeader(pod))
 
+	// Custom tags do not describe the member's role.
+	pod.Annotations["status"] = `{"role":"replica","tags":{"role":"standby_leader"}}`
+	assert.Assert(t, !PodIsStandbyLeader(pod))
+
+	pod.Annotations["status"] = `{"role": "standby_leader"}`
+	assert.Assert(t, PodIsStandbyLeader(pod))
+
 	// Standby leader
 	pod.Annotations["status"] = `{"role":"standby_leader"}`
 	assert.Assert(t, PodIsStandbyLeader(pod))
@@ -271,6 +278,13 @@ func TestPodRequiresRestart(t *testing.T) {
 	// Unexpected value
 	pod.Annotations["status"] = `{"pending_restart":"mystery"}`
 	assert.Assert(t, !PodRequiresRestart(pod))
+
+	// A tag alone must not queue a restart reconciliation.
+	pod.Annotations["status"] = `{"tags":{"pending_restart":true}}`
+	assert.Assert(t, !PodRequiresRestart(pod))
+
+	pod.Annotations["status"] = `{"pending_restart": true}`
+	assert.Assert(t, PodRequiresRestart(pod))
 
 	// Expected value
 	pod.Annotations["status"] = `{"pending_restart":true}`
