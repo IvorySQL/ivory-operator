@@ -217,6 +217,10 @@ func (r *Reconciler) getPGBackRestResources(ctx context.Context,
 			return nil, errors.WithStack(err)
 		}
 		if len(uList.Items) == 0 {
+			// The last scheduled Job may have been removed since the previous reconcile.
+			if gvk.Kind == "JobList" && ivoryCluster.Status.PGBackRest != nil {
+				ivoryCluster.Status.PGBackRest.ScheduledBackups = nil
+			}
 			continue
 		}
 
