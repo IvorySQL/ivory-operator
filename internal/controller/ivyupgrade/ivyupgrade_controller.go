@@ -446,6 +446,10 @@ func (r *IvyUpgradeReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		}
 	}
 
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
 	// The upgrade job generates a new system identifier for this cluster.
 	// Clear the old identifier from Patroni by deleting its DCS Endpoints.
 	// This is safe to do this when all Patroni processes are stopped
@@ -460,10 +464,13 @@ func (r *IvyUpgradeReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			version := object.GetResourceVersion()
 			exactly := client.Preconditions{UID: &uid, ResourceVersion: &version}
 			err = client.IgnoreNotFound(r.Client.Delete(ctx, object, exactly)) // nolint:staticcheck
+			if err != nil {
+				return ctrl.Result{}, err
+			}
 		}
 
 		// Requeue to verify that Patroni endpoints are deleted
-		return ctrl.Result{Requeue: true}, err // FIXME
+		return ctrl.Result{Requeue: true}, nil
 	}
 
 	// TODO: write upgradeJob back to world? No, we will wake and see it when it
