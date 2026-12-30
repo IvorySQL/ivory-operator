@@ -92,7 +92,7 @@ func (r *Reconciler) handleServiceError(
 		null := json.RawMessage(`null`)
 		patch := make(jsonpatch.Patch, 0, len(service.Spec.Ports))
 
-		if apierrors.IsInvalid(err) && status.Details != nil {
+		if apierrors.IsInvalid(err) && status.Details != nil && len(status.Details.Causes) == len(service.Spec.Ports) {
 			for i, cause := range status.Details.Causes {
 				path := json.RawMessage(fmt.Sprintf(`"/spec/ports/%d/nodePort"`, i))
 
@@ -105,7 +105,7 @@ func (r *Reconciler) handleServiceError(
 		}
 
 		// Amend the apply-patch when all the errors can be fixed.
-		if len(patch) == len(service.Spec.Ports) {
+		if len(patch) > 0 && len(patch) == len(service.Spec.Ports) {
 			apply, err = patch.Apply(apply)
 		}
 
