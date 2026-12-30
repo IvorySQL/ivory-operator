@@ -57,6 +57,11 @@ func (r *Reconciler) observePersistentVolumeClaims(
 			))
 	}
 
+	// A failed list cannot tell us whether resizing has finished.
+	if err != nil {
+		return nil, err
+	}
+
 	resizing := metav1.Condition{
 		Type:    v1beta1.PersistentVolumeResizing,
 		Message: "One or more volumes are changing size",
@@ -142,7 +147,7 @@ func (r *Reconciler) observePersistentVolumeClaims(
 		meta.RemoveStatusCondition(&cluster.Status.Conditions, resizing.Type)
 	}
 
-	return volumes.Items, err
+	return volumes.Items, nil
 }
 
 // configureExistingPVCs configures the defined pgData, pg_wal and pgBackRest
