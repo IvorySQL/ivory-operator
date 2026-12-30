@@ -1002,6 +1002,9 @@ func (r *Reconciler) prepareForRestore(ctx context.Context,
 	return nil
 }
 
+// A timeline alone does not set a recovery target. Options may share one string.
+var restoreTargetOption = regexp.MustCompile(`(^|[[:space:]])--target([=[:space:]]|$)`)
+
 // +kubebuilder:rbac:groups="batch",resources="jobs",verbs={patch}
 
 // reconcileRestoreJob is responsible for reconciling a Job that performs a pgBackRest restore in
@@ -1055,7 +1058,7 @@ func (r *Reconciler) reconcileRestoreJob(ctx context.Context,
 	var deltaOptFound, foundTarget bool
 	for _, opt := range opts {
 		switch {
-		case strings.Contains(opt, "--target"):
+		case restoreTargetOption.MatchString(opt):
 			foundTarget = true
 		case strings.Contains(opt, "--delta"):
 			deltaOptFound = true
