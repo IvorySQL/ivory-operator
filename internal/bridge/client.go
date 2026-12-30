@@ -190,7 +190,9 @@ func (c *Client) CreateInstallation(ctx context.Context) (Installation, error) {
 		defer response.Body.Close() // nolint:errcheck
 
 		var body bytes.Buffer
-		_, _ = io.Copy(&body, response.Body)
+		if _, err = io.Copy(&body, response.Body); err != nil {
+			return result, fmt.Errorf("%s: %w", response.Status, err)
+		}
 
 		switch {
 		// 2xx, Successful
