@@ -17,7 +17,7 @@ package patroni
 
 import (
 	"context"
-	"strings"
+	"encoding/json"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -192,8 +192,10 @@ func PodIsStandbyLeader(pod metav1.Object) bool {
 	// - https://github.com/zalando/patroni/blob/v2.0.2/patroni/ha.py#L190
 	// - https://github.com/zalando/patroni/blob/v2.0.2/patroni/ha.py#L294
 	// - https://github.com/zalando/patroni/blob/v2.0.2/patroni/ha.py#L353
-	status := pod.GetAnnotations()["status"]
-	return strings.Contains(status, `"role":"standby_leader"`)
+	var status struct {
+		Role string `json:"role"`
+	}
+	return json.Unmarshal([]byte(pod.GetAnnotations()["status"]), &status) == nil && status.Role == "standby_leader"
 }
 
 // PodRequiresRestart returns whether or not IvorySQL inside pod has (pending)
@@ -208,6 +210,8 @@ func PodRequiresRestart(pod metav1.Object) bool {
 	// - https://github.com/zalando/patroni/blob/v2.1.1/patroni/ha.py#L198
 	// - https://github.com/zalando/patroni/blob/v2.1.1/patroni/postgresql/config.py#L977
 	// - https://github.com/zalando/patroni/blob/v2.1.1/patroni/postgresql/config.py#L1007
-	status := pod.GetAnnotations()["status"]
-	return strings.Contains(status, `"pending_restart":true`)
+	var status struct {
+		PendingRestart bool `json:"pending_restart"`
+	}
+	return json.Unmarshal([]byte(pod.GetAnnotations()["status"]), &status) == nil && status.PendingRestart
 }
