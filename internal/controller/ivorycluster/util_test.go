@@ -422,6 +422,23 @@ func TestAddNSSWrapper(t *testing.T) {
 	}
 }
 
+func TestAddNSSWrapperWithPGAdminSidecar(t *testing.T) {
+	database := corev1.Container{Name: naming.ContainerDatabase}
+	database.Resources.Requests = corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("200m")}
+	sidecar := corev1.Container{Name: naming.ContainerPGAdmin}
+	sidecar.Env = []corev1.EnvVar{{Name: "CUSTOM", Value: "keep"}}
+	template := &corev1.PodTemplateSpec{}
+	template.Spec.Containers = []corev1.Container{database, sidecar}
+
+	addNSSWrapper("database-image", corev1.PullIfNotPresent, template)
+
+	assert.DeepEqual(t, template.Spec.Containers[1], sidecar)
+	assert.Equal(t, len(template.Spec.InitContainers), 1)
+	wrapper := template.Spec.InitContainers[0]
+	assert.Equal(t, wrapper.Command[2], ivoryNSSWrapperPrefix+nssWrapperScript)
+	assert.DeepEqual(t, wrapper.Resources, database.Resources)
+}
+
 func TestJobCompleted(t *testing.T) {
 
 	testCases := []struct {
