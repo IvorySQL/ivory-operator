@@ -45,6 +45,11 @@ import (
 	"github.com/ivorysql/ivory-operator/pkg/apis/ivory-operator.ivorysql.org/v1beta1"
 )
 
+// pgJDBC accepts only one path segment and decodes '+' as a space.
+func jdbcDatabasePath(database string) string {
+	return strings.ReplaceAll(url.PathEscape(database), "+", "%2B")
+}
+
 // generateIvoryUserSecret returns a Secret containing a password and
 // connection details for the first database in spec. When existing is nil or
 // lacks a password or verifier, a new password and verifier are generated.
@@ -127,6 +132,7 @@ func (r *Reconciler) generateIvoryUserSecret(
 			Scheme:   "jdbc:postgresql",
 			Host:     net.JoinHostPort(hostname, port),
 			Path:     database,
+			RawPath:  jdbcDatabasePath(database),
 			RawQuery: query.Encode(),
 		}).String())
 	}
@@ -163,6 +169,7 @@ func (r *Reconciler) generateIvoryUserSecret(
 				Scheme:   "jdbc:postgresql",
 				Host:     net.JoinHostPort(hostname, port),
 				Path:     database,
+				RawPath:  jdbcDatabasePath(database),
 				RawQuery: query.Encode(),
 			}).String())
 		}
