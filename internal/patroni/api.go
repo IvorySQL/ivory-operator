@@ -56,7 +56,7 @@ func (exec Executor) ChangePrimaryAndWait(
 
 	err := exec(ctx, nil, &stdout, &stderr,
 		"patronictl", "switchover", "--scheduled=now", "--force",
-		"--master="+current, "--candidate="+next)
+		"--leader="+current, "--candidate="+next)
 
 	log := logging.FromContext(ctx)
 	log.V(1).Info("changed primary",
