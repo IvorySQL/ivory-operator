@@ -60,6 +60,27 @@ func TestContainerNamesUniqueAndValid(t *testing.T) {
 	}
 }
 
+func TestPGBackRestCronJobNameLength(t *testing.T) {
+	cluster := &v1beta1.IvoryCluster{}
+	cluster.Name = strings.Repeat("a", 41)
+	assert.Equal(t, PGBackRestCronJob(cluster, "full", "repo1").Name, cluster.Name+"-repo1-full")
+
+	for _, length := range []int{42, 46} {
+		cluster.Name = strings.Repeat("a", length)
+		names := sets.NewString()
+		for _, repo := range []string{"repo1", "repo2", "repo3", "repo4"} {
+			for _, backup := range []string{"full", "diff", "incr"} {
+				name := PGBackRestCronJob(cluster, backup, repo).Name
+				assert.Assert(t, len(name) <= 52, "CronJob name %q is too long", name)
+				assert.Assert(t, strings.HasPrefix(name, cluster.Name+"-"))
+				assert.Assert(t, len(validation.IsDNS1123Label(name)) == 0)
+				assert.Assert(t, !names.Has(name), "duplicate CronJob name %q", name)
+				names.Insert(name)
+			}
+		}
+	}
+}
+
 func TestClusterNamesUniqueAndValid(t *testing.T) {
 	cluster := &v1beta1.IvoryCluster{
 		ObjectMeta: metav1.ObjectMeta{

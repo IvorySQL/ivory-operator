@@ -18,6 +18,7 @@ package naming
 import (
 	"fmt"
 	"hash/fnv"
+	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -446,9 +447,15 @@ func PGBackRestBackupJob(cluster *v1beta1.IvoryCluster) metav1.ObjectMeta {
 
 // PGBackRestCronJob returns the ObjectMeta for a pgBackRest CronJob
 func PGBackRestCronJob(cluster *v1beta1.IvoryCluster, backuptype, repoName string) metav1.ObjectMeta {
+	name := cluster.Name + "-" + repoName + "-" + backuptype
+	// CronJobs reserve 11 characters for the Job suffix. Keep the full cluster
+	// name (up to 46 characters), repository number and four-letter backup type.
+	if len(name) > 52 {
+		name = cluster.Name + "-" + strings.TrimPrefix(repoName, "repo") + backuptype
+	}
 	return metav1.ObjectMeta{
 		Namespace: cluster.GetNamespace(),
-		Name:      cluster.Name + "-" + repoName + "-" + backuptype,
+		Name:      name,
 	}
 }
 
