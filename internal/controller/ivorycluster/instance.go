@@ -1210,11 +1210,10 @@ func generateInstanceStatefulSetIntent(_ context.Context,
 	if cluster.Spec.DisableDefaultPodScheduling == nil ||
 		(cluster.Spec.DisableDefaultPodScheduling != nil &&
 			!*cluster.Spec.DisableDefaultPodScheduling) {
-		sts.Spec.Template.Spec.TopologySpreadConstraints = append(
+		sts.Spec.Template.Spec.TopologySpreadConstraints = appendDefaultTopologySpreadConstraints(
 			sts.Spec.Template.Spec.TopologySpreadConstraints,
-			defaultTopologySpreadConstraints(
-				naming.ClusterDataForIvoryAndPGBackRest(cluster.Name),
-			)...)
+			naming.ClusterDataForIvoryAndPGBackRest(cluster.Name),
+		)
 	}
 
 	// Though we use a StatefulSet to keep an instance running, we only ever

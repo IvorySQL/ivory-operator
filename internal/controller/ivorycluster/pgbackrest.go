@@ -531,11 +531,10 @@ func (r *Reconciler) generateRepoHostIntent(ivoryCluster *v1beta1.IvoryCluster,
 	if ivoryCluster.Spec.DisableDefaultPodScheduling == nil ||
 		(ivoryCluster.Spec.DisableDefaultPodScheduling != nil &&
 			!*ivoryCluster.Spec.DisableDefaultPodScheduling) {
-		repo.Spec.Template.Spec.TopologySpreadConstraints = append(
+		repo.Spec.Template.Spec.TopologySpreadConstraints = appendDefaultTopologySpreadConstraints(
 			repo.Spec.Template.Spec.TopologySpreadConstraints,
-			defaultTopologySpreadConstraints(
-				naming.ClusterDataForIvoryAndPGBackRest(ivoryCluster.Name),
-			)...)
+			naming.ClusterDataForIvoryAndPGBackRest(ivoryCluster.Name),
+		)
 	}
 
 	// Set the image pull secrets, if any exist.
