@@ -726,6 +726,32 @@ func TestDynamicConfiguration(t *testing.T) {
 	}
 }
 
+func TestDynamicConfigurationPreloadLibraries(t *testing.T) {
+	cluster := new(v1beta1.IvoryCluster)
+	cluster.Default()
+	const key = "shared_preload_libraries"
+	params := ivory.NewParameters()
+	params.Mandatory.Add(key, "pgaudit,pg_stat_statements")
+
+	for _, tc := range []struct{ name, value, want string }{
+		{"Empty", "", "pgaudit,pg_stat_statements"},
+		{"Whitespace", "  \t ", "pgaudit,pg_stat_statements"},
+		{"Additional", "auto_explain", "pgaudit,pg_stat_statements,auto_explain"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := map[string]interface{}{
+				"postgresql": map[string]interface{}{
+					"parameters": map[string]interface{}{key: tc.value},
+				},
+			}
+			config := DynamicConfiguration(cluster, input, ivory.HBAs{}, params)
+			postgresql := config["postgresql"].(map[string]interface{})
+			parameters := postgresql["parameters"].(map[string]interface{})
+			assert.Equal(t, parameters[key], tc.want)
+		})
+	}
+}
+
 func TestInstanceConfigFiles(t *testing.T) {
 	t.Parallel()
 
