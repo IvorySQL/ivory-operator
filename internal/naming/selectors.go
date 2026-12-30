@@ -142,6 +142,8 @@ func ClusterIvoryUsers(cluster string) metav1.LabelSelector {
 // ClusterPrimary selects things for the Primary IvorySQL instance.
 func ClusterPrimary(cluster string) metav1.LabelSelector {
 	s := ClusterInstances(cluster)
-	s.MatchLabels[LabelRole] = RolePatroniLeader
+	s.MatchExpressions = append(s.MatchExpressions, metav1.LabelSelectorRequirement{
+		Key: LabelRole, Operator: metav1.LabelSelectorOpIn, Values: []string{RolePatroniLeader, RolePrimary},
+	})
 	return s
 }

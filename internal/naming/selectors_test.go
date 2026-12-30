@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"gotest.tools/v3/assert"
+	"k8s.io/apimachinery/pkg/labels"
 
 	"github.com/ivorysql/ivory-operator/pkg/apis/ivory-operator.ivorysql.org/v1beta1"
 )
@@ -150,9 +151,21 @@ func TestClusterIvoryUsers(t *testing.T) {
 func TestClusterPrimary(t *testing.T) {
 	s, err := AsSelector(ClusterPrimary("something"))
 	assert.NilError(t, err)
+	for _, role := range []string{"master", "primary"} {
+		assert.Assert(t, s.Matches(labels.Set{
+			LabelCluster: "something", LabelInstance: "db", LabelRole: role,
+		}))
+	}
+	assert.Assert(t, !s.Matches(labels.Set{
+		LabelCluster: "something", LabelInstance: "db", LabelRole: RolePatroniReplica,
+	}))
+	assert.Assert(t, !s.Matches(labels.Set{
+		LabelCluster: "other", LabelInstance: "db", LabelRole: RolePrimary,
+	}))
+	assert.Assert(t, !s.Matches(labels.Set{LabelCluster: "something", LabelRole: RolePrimary}))
 	assert.DeepEqual(t, s.String(), strings.Join([]string{
 		"ivory-operator.ivorysql.org/cluster=something",
 		"ivory-operator.ivorysql.org/instance",
-		"ivory-operator.ivorysql.org/role=master",
+		"ivory-operator.ivorysql.org/role in (master,primary)",
 	}, ","))
 }

@@ -833,7 +833,7 @@ func TestGetPGBackRestExecSelector(t *testing.T) {
 		},
 		expectedSelector: "ivory-operator.ivorysql.org/cluster=hippo," +
 			"ivory-operator.ivorysql.org/instance," +
-			"ivory-operator.ivorysql.org/role=master",
+			"ivory-operator.ivorysql.org/role in (master,primary)",
 		expectedContainer: "database",
 	}}
 
@@ -2511,7 +2511,7 @@ containers:
     value: database
   - name: NAMESPACE
   - name: SELECTOR
-    value: ivory-operator.ivorysql.org/cluster=,ivory-operator.ivorysql.org/instance,ivory-operator.ivorysql.org/role=master
+    value: ivory-operator.ivorysql.org/cluster=,ivory-operator.ivorysql.org/instance,ivory-operator.ivorysql.org/role in (master,primary)
   name: pgbackrest
   resources: {}
   securityContext:
