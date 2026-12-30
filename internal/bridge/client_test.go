@@ -421,6 +421,20 @@ func TestClientCreateInstallation(t *testing.T) {
 		assert.ErrorContains(t, err, "any content, any format")
 	})
 
+	t.Run("TruncatedResponse", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// The JSON is valid, but the response ends one byte early.
+			w.Header().Set("Content-Length", "13")
+			_, _ = io.WriteString(w, `{"id":"abc"}`)
+		}))
+		t.Cleanup(server.Close)
+
+		client := NewClient(server.URL, "")
+		installation, err := client.CreateInstallation(context.Background())
+		assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		assert.Equal(t, installation.ID, "")
+	})
+
 	t.Run("NoResponseBody", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
