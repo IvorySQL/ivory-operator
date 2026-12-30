@@ -161,7 +161,20 @@ func clusterINI(cluster *v1beta1.IvoryCluster) string {
 
 	// Replace the above with any specified databases.
 	if len(cluster.Spec.Proxy.PGBouncer.Config.Databases) > 0 {
-		databases = iniValueSet(cluster.Spec.Proxy.PGBouncer.Config.Databases)
+		databases = iniValueSet{}
+		configured := cluster.Spec.Proxy.PGBouncer.Config.Databases
+		for name, connstr := range configured {
+			// PgBouncer's INI parser uses single quotes for keys containing
+			// whitespace. Prefer an explicitly quoted definition if both exist.
+			// https://github.com/pgbouncer/pgbouncer/blob/pgbouncer_1_26_1/lib/usual/cfparser.c#L129-L151
+			if strings.ContainsAny(name, " \t") && !strings.ContainsAny(name, "'\r\n") {
+				name = "'" + name + "'"
+				if _, exists := configured[name]; exists {
+					continue
+				}
+			}
+			databases[name] = connstr
+		}
 	}
 
 	users := iniValueSet(cluster.Spec.Proxy.PGBouncer.Config.Users)
