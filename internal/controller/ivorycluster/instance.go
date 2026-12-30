@@ -75,7 +75,11 @@ func (i Instance) IsPrimary() (primary bool, known bool) {
 		return false, false
 	}
 
-	return i.Pods[0].Labels[naming.LabelRole] == naming.RolePatroniLeader || i.Pods[0].Labels[naming.LabelRole] == naming.RolePrimary, true
+	return isPrimaryRole(i.Pods[0].Labels[naming.LabelRole]), true
+}
+
+func isPrimaryRole(role string) bool {
+	return role == naming.RolePatroniLeader || role == naming.RolePrimary
 }
 
 // IsReady returns whether or not this instance is ready to receive IvorySQL
@@ -929,14 +933,14 @@ func podsToKeep(instances []corev1.Pod, want map[string]int) []corev1.Pod {
 
 		if want > 0 {
 			for _, instance := range instances {
-				if instance.Labels[naming.LabelRole] == "master" {
+				if isPrimaryRole(instance.Labels[naming.LabelRole]) {
 					keep = append(keep, instance)
 				}
 			}
 		}
 
 		for _, instance := range instances {
-			if instance.Labels[naming.LabelRole] != "master" && len(keep) < want {
+			if !isPrimaryRole(instance.Labels[naming.LabelRole]) && len(keep) < want {
 				keep = append(keep, instance)
 			}
 		}
