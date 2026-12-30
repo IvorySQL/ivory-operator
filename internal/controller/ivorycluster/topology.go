@@ -36,3 +36,20 @@ func defaultTopologySpreadConstraints(selector metav1.LabelSelector) []corev1.To
 		},
 	}
 }
+
+// Kubernetes requires each (topologyKey, whenUnsatisfiable) pair to be unique.
+// Keep user constraints and add only defaults for pairs they did not specify.
+func appendDefaultTopologySpreadConstraints(
+	custom []corev1.TopologySpreadConstraint, selector metav1.LabelSelector,
+) []corev1.TopologySpreadConstraint {
+defaults:
+	for _, candidate := range defaultTopologySpreadConstraints(selector) {
+		for _, existing := range custom {
+			if existing.TopologyKey == candidate.TopologyKey && existing.WhenUnsatisfiable == candidate.WhenUnsatisfiable {
+				continue defaults
+			}
+		}
+		custom = append(custom, candidate)
+	}
+	return custom
+}

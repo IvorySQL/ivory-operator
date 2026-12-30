@@ -423,9 +423,10 @@ func (r *Reconciler) generatePGBouncerDeployment(
 	if cluster.Spec.DisableDefaultPodScheduling == nil ||
 		(cluster.Spec.DisableDefaultPodScheduling != nil &&
 			!*cluster.Spec.DisableDefaultPodScheduling) {
-		deploy.Spec.Template.Spec.TopologySpreadConstraints = append(
+		deploy.Spec.Template.Spec.TopologySpreadConstraints = appendDefaultTopologySpreadConstraints(
 			deploy.Spec.Template.Spec.TopologySpreadConstraints,
-			defaultTopologySpreadConstraints(*deploy.Spec.Selector)...)
+			*deploy.Spec.Selector,
+		)
 	}
 
 	// Restart containers any time they stop, die, are killed, etc.

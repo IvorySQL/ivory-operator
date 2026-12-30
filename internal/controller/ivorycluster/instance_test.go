@@ -1379,7 +1379,7 @@ func TestGenerateInstanceStatefulSetIntent(t *testing.T) {
 			`))
 		},
 	}, {
-		name: "check default scheduling constraints are appended to existing",
+		name: "keep custom hostname constraint and append default zone",
 		ip: intentParams{
 			spec: &v1beta1.IvoryInstanceSetSpec{
 				Name: "instance1",
@@ -1397,7 +1397,7 @@ func TestGenerateInstanceStatefulSetIntent(t *testing.T) {
 			},
 		},
 		run: func(t *testing.T, ss *appsv1.StatefulSet) {
-			assert.Equal(t, len(ss.Spec.Template.Spec.TopologySpreadConstraints), 3)
+			assert.Equal(t, len(ss.Spec.Template.Spec.TopologySpreadConstraints), 2)
 			assert.Assert(t, marshalMatches(ss.Spec.Template.Spec.TopologySpreadConstraints, `
 - labelSelector:
     matchExpressions:
@@ -1407,18 +1407,6 @@ func TestGenerateInstanceStatefulSetIntent(t *testing.T) {
       - somename
     - key: ivory-operator.ivorysql.org/data
       operator: Exists
-  maxSkew: 1
-  topologyKey: kubernetes.io/hostname
-  whenUnsatisfiable: ScheduleAnyway
-- labelSelector:
-    matchExpressions:
-    - key: ivory-operator.ivorysql.org/data
-      operator: In
-      values:
-      - ivory
-      - pgbackrest
-    matchLabels:
-      ivory-operator.ivorysql.org/cluster: hippo
   maxSkew: 1
   topologyKey: kubernetes.io/hostname
   whenUnsatisfiable: ScheduleAnyway

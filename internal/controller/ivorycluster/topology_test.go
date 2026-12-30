@@ -19,7 +19,13 @@ import (
 	"testing"
 
 	"gotest.tools/v3/assert"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	"github.com/ivorysql/ivory-operator/internal/util"
+	"github.com/ivorysql/ivory-operator/pkg/apis/ivory-operator.ivorysql.org/v1beta1"
 )
 
 func TestDefaultTopologySpreadConstraints(t *testing.T) {
@@ -57,4 +63,32 @@ func TestDefaultTopologySpreadConstraints(t *testing.T) {
   topologyKey: topology.kubernetes.io/zone
   whenUnsatisfiable: ScheduleAnyway
 	`))
+}
+
+func TestPGBouncerTopologySpreadOverrides(t *testing.T) {
+	assert.NilError(t, util.AddAndSetFeatureGates(""))
+	scheme := runtime.NewScheme()
+	assert.NilError(t, v1beta1.AddToScheme(scheme))
+	r := Reconciler{Client: fake.NewClientBuilder().WithScheme(scheme).Build()}
+	cluster := &v1beta1.IvoryCluster{}
+	cluster.Name = "example"
+	cluster.Spec.Proxy = &v1beta1.IvoryProxySpec{PGBouncer: &v1beta1.PGBouncerPodSpec{}}
+	cluster.Default()
+
+	custom := []corev1.TopologySpreadConstraint{
+		{TopologyKey: corev1.LabelHostname, WhenUnsatisfiable: corev1.ScheduleAnyway, MaxSkew: 3},
+		{TopologyKey: corev1.LabelTopologyZone, WhenUnsatisfiable: corev1.DoNotSchedule, MaxSkew: 2},
+	}
+	cluster.Spec.Proxy.PGBouncer.TopologySpreadConstraints = custom
+	deploy, specified, err := r.generatePGBouncerDeployment(cluster,
+		&corev1.SecretProjection{}, &corev1.ConfigMap{}, &corev1.Secret{})
+	assert.NilError(t, err)
+	assert.Assert(t, specified)
+
+	got := deploy.Spec.Template.Spec.TopologySpreadConstraints
+	assert.Equal(t, len(got), 3)
+	assert.DeepEqual(t, got[:2], custom)
+	assert.Equal(t, got[2].TopologyKey, corev1.LabelTopologyZone)
+	assert.Equal(t, got[2].WhenUnsatisfiable, corev1.ScheduleAnyway)
+	assert.DeepEqual(t, got[2].LabelSelector, deploy.Spec.Selector)
 }
