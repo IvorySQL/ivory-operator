@@ -23,6 +23,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/record"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/ivorysql/ivory-operator/internal/naming"
@@ -71,6 +72,55 @@ func TestReservedRepoOption(t *testing.T) {
 			instances := &observedInstances{forCluster: []*Instance{{Pods: []*corev1.Pod{pod}}}}
 			assert.NilError(t, r.reconcileManualBackup(ctx, cluster, nil, &corev1.ServiceAccount{}, instances))
 			checkWarning("InvalidManualBackup")
+		})
+	}
+}
+
+type repoOptionJobClient struct {
+	client.Client
+	applied bool
+}
+
+func (c *repoOptionJobClient) Patch(context.Context, client.Object, client.Patch, ...client.PatchOption) error {
+	c.applied = true
+	return nil
+}
+
+func TestRestoreRepoWords(t *testing.T) {
+	scheme := runtime.NewScheme()
+	assert.NilError(t, v1beta1.AddToScheme(scheme))
+
+	for _, tc := range []struct {
+		options []string
+		allowed bool
+	}{
+		{[]string{"--type=full --repo", "2"}, false},
+		{[]string{"--repo\t2"}, false},
+		{[]string{`"--repo"`, "2"}, false},
+		{[]string{"'--repo'", "2"}, false},
+		{[]string{`--target="nightly --repo"`}, true},
+		{[]string{"--target='nightly", "--repo'"}, true},
+		{[]string{"--repo1-path=/backup"}, true},
+	} {
+		t.Run(tc.options[0], func(t *testing.T) {
+			recorder := record.NewFakeRecorder(1)
+			c := &repoOptionJobClient{Client: fake.NewClientBuilder().WithScheme(scheme).Build()}
+			r := Reconciler{Client: c, Recorder: recorder}
+			cluster := v1beta1.NewIvoryCluster()
+			cluster.Name = "example"
+			cluster.Default()
+			source := &v1beta1.IvoryClusterDataSource{RepoName: "repo1", Options: tc.options}
+			err := r.reconcileRestoreJob(context.Background(), cluster, nil, &corev1.PersistentVolumeClaim{},
+				nil, nil, source, "instance", "set", "hash", "db")
+			assert.NilError(t, err)
+			assert.Equal(t, c.applied, tc.allowed)
+			if tc.allowed {
+				assert.Equal(t, len(recorder.Events), 0)
+			} else {
+				assert.Equal(t, len(recorder.Events), 1)
+				assert.Equal(t, <-recorder.Events,
+					"Warning InvalidDataSource Option '--repo' is not allowed: please use the 'repoName' field instead.")
+			}
 		})
 	}
 }
