@@ -452,8 +452,9 @@ func (r *Reconciler) setScheduledJobStatus(ctx context.Context,
 		// associated CronJobs
 		sbs := v1beta1.PGBackRestScheduledBackupStatus{}
 		if job.GetLabels()[naming.LabelPGBackRestCronJob] != "" {
-			if len(job.OwnerReferences) > 0 {
-				sbs.CronJobName = job.OwnerReferences[0].Name
+			// A Job may have other owners before its controlling CronJob.
+			if owner := metav1.GetControllerOfNoCopy(&job); owner != nil && owner.Kind == "CronJob" {
+				sbs.CronJobName = owner.Name
 			}
 			sbs.RepoName = job.GetLabels()[naming.LabelPGBackRestRepo]
 			sbs.Type = job.GetLabels()[naming.LabelPGBackRestCronJob]
