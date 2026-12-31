@@ -1002,6 +1002,44 @@ func (r *Reconciler) prepareForRestore(ctx context.Context,
 	return nil
 }
 
+// restoreHasRepoOption checks the literal words passed to the restore script.
+// Quoted spaces belong to the value, even when the quotes span list entries.
+// This does not evaluate shell expansions.
+func restoreHasRepoOption(options []string) bool {
+	args := strings.Join(options, " ")
+	var word strings.Builder
+	var quote byte
+	isRepo := func() bool {
+		return word.String() == "--repo" || strings.HasPrefix(word.String(), "--repo=")
+	}
+	for i := 0; i < len(args); i++ {
+		c := args[i]
+		switch {
+		case c == '\\' && quote != '\'' && i+1 < len(args):
+			i++
+			if args[i] == '\n' {
+				continue
+			}
+			if quote == '"' && !strings.ContainsRune("\\\"$`", rune(args[i])) {
+				word.WriteByte(c)
+			}
+			word.WriteByte(args[i])
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+		case quote == 0 && (c == ' ' || c == '\t' || c == '\n'):
+			if isRepo() {
+				return true
+			}
+			word.Reset()
+		default:
+			word.WriteByte(c)
+		}
+	}
+	return isRepo()
+}
+
 // +kubebuilder:rbac:groups="batch",resources="jobs",verbs={patch}
 
 // reconcileRestoreJob is responsible for reconciling a Job that performs a pgBackRest restore in
@@ -1023,7 +1061,7 @@ func (r *Reconciler) reconcileRestoreJob(ctx context.Context,
 		switch {
 		// Since '--repo' can be set with or without an equals ('=') sign, we check for both
 		// usage patterns.
-		case strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo "):
+		case strings.TrimSpace(opt) == "--repo" || strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo "):
 			msg = "Option '--repo' is not allowed: please use the 'repoName' field instead."
 		case strings.Contains(opt, "--stanza"):
 			msg = "Option '--stanza' is not allowed: the operator will automatically set this " +
@@ -1039,9 +1077,15 @@ func (r *Reconciler) reconcileRestoreJob(ctx context.Context,
 				"option "
 		}
 		if msg != "" {
-			r.Recorder.Eventf(cluster, corev1.EventTypeWarning, "InvalidDataSource", msg, repoName)
+			r.Recorder.Event(cluster, corev1.EventTypeWarning, "InvalidDataSource", msg)
 			return nil
 		}
+	}
+
+	if restoreHasRepoOption(options) {
+		r.Recorder.Event(cluster, corev1.EventTypeWarning, "InvalidDataSource",
+			"Option '--repo' is not allowed: please use the 'repoName' field instead.")
+		return nil
 	}
 
 	pgdata := ivory.DataDirectory(cluster)
@@ -2240,10 +2284,9 @@ func (r *Reconciler) reconcileManualBackup(ctx context.Context,
 	// usage patterns.
 	backupOpts := ivoryCluster.Spec.Backups.PGBackRest.Manual.Options
 	for _, opt := range backupOpts {
-		if strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo ") {
-			r.Recorder.Eventf(ivoryCluster, corev1.EventTypeWarning, "InvalidManualBackup",
-				"Option '--repo' is not allowed: please use the 'repoName' field instead.",
-				repoName)
+		if strings.TrimSpace(opt) == "--repo" || strings.Contains(opt, "--repo=") || strings.Contains(opt, "--repo ") {
+			r.Recorder.Event(ivoryCluster, corev1.EventTypeWarning, "InvalidManualBackup",
+				"Option '--repo' is not allowed: please use the 'repoName' field instead.")
 			return nil
 		}
 	}
