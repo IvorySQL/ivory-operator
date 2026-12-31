@@ -473,8 +473,13 @@ func (r *Reconciler) reconcilePGBouncerDeployment(
 	deploy, specified, err := r.generatePGBouncerDeployment(
 		cluster, primaryCertificate, configmap, secret)
 
-	// Set observations whether the deployment exists or not.
+	// Keep the last observation when the Deployment could not be read or applied.
+	var observed bool
 	defer func() {
+		if !observed {
+			return
+		}
+
 		cluster.Status.Proxy.PGBouncer.Replicas = deploy.Status.Replicas
 		cluster.Status.Proxy.PGBouncer.ReadyReplicas = deploy.Status.ReadyReplicas
 
@@ -508,6 +513,9 @@ func (r *Reconciler) reconcilePGBouncerDeployment(
 		// client cache first using Get.
 		key := client.ObjectKeyFromObject(deploy)
 		err := errors.WithStack(r.Client.Get(ctx, key, deploy))
+		// A missing Deployment is a valid observation, as is a successful
+		// read followed by a failed delete.
+		observed = client.IgnoreNotFound(err) == nil
 		if err == nil {
 			err = errors.WithStack(r.deleteControlled(ctx, cluster, deploy))
 		}
@@ -516,6 +524,7 @@ func (r *Reconciler) reconcilePGBouncerDeployment(
 
 	if err == nil {
 		err = errors.WithStack(r.apply(ctx, deploy))
+		observed = err == nil
 	}
 	return err
 }
